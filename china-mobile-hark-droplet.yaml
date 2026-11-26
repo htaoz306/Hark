@@ -1,0 +1,104 @@
+name: "中国移动（Hark 水滴版）"
+description: "桌面/锁屏小组件：三颗水滴显示剩余话费、剩余流量、剩余语音，水位即剩余占比，低余额自动标红。先在模块设置里填手机号，再在「中国移动」App 用短信验证码登录一次自动捕获参数。v20261126-2"
+icon: "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ce/b7/2c/ceb72c6e-21c3-0c8b-a960-2fb8a547279f/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.jpg"
+author: "Hark（水滴版改版）"
+
+# Egern 模块设置页自动生成的开关/输入框（模块级 env，优先级最高：模块 > 小组件 > 脚本）
+# default_value 只是占位提示，不会写入 env；脚本内置了同样的默认值
+env_schema:
+  CM_PHONENUMBER:
+    name: "手机号（必填）"
+    description: "11 位移动手机号"
+  CM_CAPTURE:
+    name: "抓取登录信息"
+    description: "打开「中国移动」App 时自动更新登录信息。关掉后不再抓取，登录过期也不会自动恢复"
+    default_value: "true"
+    options: ["true", "false"]
+  CM_CAPTURE_NOTIFY:
+    name: "每次抓取都通知"
+    description: "默认关：只在第一次抓到或登录过期恢复时通知"
+    default_value: "false"
+    options: ["true", "false"]
+  CM_KEEPALIVE_INTERVAL:
+    name: "保活间隔（分钟）"
+    description: "后台最少隔多久查一次移动接口防止登录被注销；小组件刚刷新过也算一次。0 = 关闭保活。默认 30"
+    default_value: "30"
+    options: ["20", "30", "60", "120", "0"]
+  CM_REFRESH_MINUTES:
+    name: "小组件刷新间隔（分钟）"
+    description: "建议 iOS 多久刷新一次小组件（系统可能推迟）。默认 30"
+    default_value: "30"
+    options: ["15", "30", "60", "120"]
+  CM_SHOW_USED_FLOW:
+    name: "显示已用流量"
+    description: "打开后流量水滴的数字显示已用而非剩余（水位仍是剩余占比）"
+    default_value: "false"
+    options: ["true", "false"]
+  CM_LOW_FEE:
+    name: "话费告警线（元）"
+    description: "余额低于此值时话费水滴变红。默认 10"
+    default_value: "10"
+  CM_FEE_FULL:
+    name: "话费满格金额（元）"
+    description: "移动接口不返回话费总额，话费水位 = 余额 ÷ 此值（示意）。默认 100"
+    default_value: "100"
+  CM_TITLE:
+    name: "小组件标题"
+    description: "默认「中国移动」"
+  CM_OPEN_URL:
+    name: "点击小组件打开（可选）"
+    description: "点小组件时打开的链接或 App URL Scheme，留空则打开 Egern"
+  CM_NTFY_URL:
+    name: "远程诊断推送（可选，默认关）"
+    description: "留空 = 不发送任何诊断。只有填了你自己的私有 ntfy 主题（如 https://ntfy.sh/一串很长的随机字符）才会推送阶段/错误码/登录时长，不含号码、Cookie、参数"
+  CM_DEBUG:
+    name: "显示调试信息"
+    description: "打开后小组件底部显示调试信息，脚本日志更详细，排查用"
+    default_value: "false"
+    options: ["true", "false"]
+
+# 需要解密中国移动 App 的 HTTPS 流量：Egern 设置里安装并信任 CA，
+# 再到 iOS「设置→通用→关于本机→证书信任设置」里打开信任
+mitm:
+  hostnames:
+    includes:
+      - client.app.coc.10086.cn
+      - 10086.online-cmcc.cn
+
+scriptings:
+  # 小组件脚本（generic）。脚本内部有 25 秒总时限，超时会回退缓存，不会白屏
+  - generic:
+      name: "china-mobile-hark-droplet"
+      script_url: "https://raw.githubusercontent.com/htaoz306/Hark/main/china-mobile-hark-droplet.js?v=20261126-2"
+      timeout: 30
+      env:
+        CM_PHONENUMBER: ""           # 推荐在模块设置页填写；这里留空即可（模块设置优先）
+
+  # 会话保活：每 10 分钟检查一次，但脚本按「保活间隔」自行节流（默认 30 分钟才真正查一次，
+  # 小组件刚刷新过就跳过），避免对移动接口高频请求
+  - schedule:
+      name: "中国移动保活-Hark水滴版"
+      cron: "*/10 * * * *"
+      script_url: "https://raw.githubusercontent.com/htaoz306/Hark/main/china-mobile-hark-droplet.js?v=20261126-2"
+      timeout: 90
+      env:
+        CM_KEEPALIVE: "true"         # 兼容旧版；新版靠 ctx.cron 自动识别
+
+  # 登录参数捕获：在「中国移动」App 用短信验证码登录一次（建议关闭指纹/面容登录），看到通知即成功
+  # 只处理 autoLogin / refreshSession 请求，不发任何网络请求、不改请求内容，出错也原样放行
+  - http_request:
+      name: "中国移动登录捕获-Hark水滴版"
+      match: '^https?:\/\/(client\.app\.coc\.10086\.cn|10086\.online-cmcc\.cn)(:\d+)?\/'
+      script_url: "https://raw.githubusercontent.com/htaoz306/Hark/main/china-mobile-hark-droplet.js?v=20261126-2"
+      body_required: true
+      timeout: 10
+
+  # Cookie 刷新：从登录响应抓 Set-Cookie，保持会话有效（只读响应头，不改响应）
+  - http_response:
+      name: "中国移动Cookie捕获-Hark水滴版"
+      match: '^https?:\/\/(client\.app\.coc\.10086\.cn|10086\.online-cmcc\.cn)(:\d+)?\/'
+      script_url: "https://raw.githubusercontent.com/htaoz306/Hark/main/china-mobile-hark-droplet.js?v=20261126-2"
+      timeout: 10
+
+widgets:
+  - name: "china-mobile-hark-droplet"
