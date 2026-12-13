@@ -1,4 +1,4 @@
-# 番茄小说去广告（Egern 模块）修复版 v20261213
+# 番茄小说去广告（Egern 模块）修复版 v20261213-2
 # 来源：honue/rules FanQieNovel.plugin（2023-12 后未更新），参照 fmz200/wool_scripts blockAds（2026-12 仍在维护）修订。
 # 修复：
 # 1. url_rewrites 原写法 https://reject/ + 307 会真的发 307 跳转到不存在的域名，不是 Egern 内置拒绝；
@@ -7,12 +7,46 @@
 #    DOMAIN i.snssdk.com、is.snssdk.com（会连带抖音、今日头条、懂车帝、飞书及番茄自身登录/加载）。
 # 3. 补充：is-lq.snssdk.com、ug-sinfonlinea.bytedance.com、zijieapi 广告子域、穿山甲 pangle.io / sgsnssdk 广告接口。
 # 4. MITM 补 *.pangolin-sdk-toutiao.com。需在 Egern 安装并信任 CA。
+# 5. v2：番茄走 QUIC(UDP) 时 MITM 看不到请求、重写不生效，现对字节系域名拒绝 QUIC 使其回落 HTTPS；
+#    穿山甲广告接口、优量汇/快手/百度联盟广告接口改在规则层直接拒绝（不依赖 MITM）。
 name: 番茄小说去广告
-description: 屏蔽番茄小说底部和章末广告，不影响金币获取。修复版 v20261213：改用 Egern 内置拒绝、移除误杀规则。
+description: 屏蔽番茄小说底部和章末广告。v20261213-2：拦截字节系 QUIC 让去广告重写生效，广告接口在规则层直接拒绝。看视频领金币可能也会失效。
 author: zqzess honue（原版插件）；转换：muse-TCS
 homepage: https://github.com/honue/rules
 icon: https://raw.githubusercontent.com/honue/rules/refs/heads/master/img/fqnovel.png
 rules:
+- and:
+    match:
+    - protocol:
+        match: quic
+    - or:
+        match:
+        - domain_suffix:
+            match: snssdk.com
+        - domain_suffix:
+            match: pstatp.com
+        - domain_suffix:
+            match: pglstatp-toutiao.com
+        - domain_suffix:
+            match: pangolin-sdk-toutiao.com
+        - domain_suffix:
+            match: pangle.io
+        - domain_suffix:
+            match: byteimg.com
+        - domain_suffix:
+            match: fqnovel.com
+        - domain_suffix:
+            match: fqnovelvod.com
+        - domain_suffix:
+            match: zijieapi.com
+        - domain_suffix:
+            match: ixigua.com
+        - domain_suffix:
+            match: toutiaoapi.com
+        - domain_suffix:
+            match: bytedance.com
+    policy: REJECT
+    name: 字节系 QUIC 强制回落 TCP，让 MITM 生效
 - domain:
     match: i-lq.snssdk.com
     policy: REJECT
@@ -126,6 +160,21 @@ rules:
     policy: REJECT
 - url_regex:
     match: ^http:\/\/p\d+-be-pack-sign\.pglstatp-toutiao\.com\/(ad-app-package|web\.business\.image)\/
+    policy: REJECT
+- domain_regex:
+    match: ^api[^.]*-(access|log)[^.]*\.pangolin-sdk-toutiao\.com$
+    policy: REJECT
+- domain:
+    match: mi.gdt.qq.com
+    policy: REJECT
+- domain:
+    match: open.e.kuaishou.com
+    policy: REJECT
+- domain:
+    match: mobads.baidu.com
+    policy: REJECT
+- domain:
+    match: mobads-logs.baidu.com
     policy: REJECT
 url_rewrites:
 - match: ^https?:\/\/.+\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk\/(get_ads|stats|settings)\/
