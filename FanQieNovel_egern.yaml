@@ -1,0 +1,180 @@
+# 番茄小说去广告（Egern 模块）修复版 v20261213
+# 来源：honue/rules FanQieNovel.plugin（2023-12 后未更新），参照 fmz200/wool_scripts blockAds（2026-12 仍在维护）修订。
+# 修复：
+# 1. url_rewrites 原写法 https://reject/ + 307 会真的发 307 跳转到不存在的域名，不是 Egern 内置拒绝；
+#    按 Egern 文档改为 http://reject/ 系列（reject-dict / reject-img / reject-video），不再设 status_code。
+# 2. 删掉误杀全局的规则：DOMAIN-SUFFIX bytedance.com、bytegoofy.com、DOMAIN-KEYWORD zijieapi、
+#    DOMAIN i.snssdk.com、is.snssdk.com（会连带抖音、今日头条、懂车帝、飞书及番茄自身登录/加载）。
+# 3. 补充：is-lq.snssdk.com、ug-sinfonlinea.bytedance.com、zijieapi 广告子域、穿山甲 pangle.io / sgsnssdk 广告接口。
+# 4. MITM 补 *.pangolin-sdk-toutiao.com。需在 Egern 安装并信任 CA。
+name: 番茄小说去广告
+description: 屏蔽番茄小说底部和章末广告，不影响金币获取。修复版 v20261213：改用 Egern 内置拒绝、移除误杀规则。
+author: zqzess honue（原版插件）；转换：muse-TCS
+homepage: https://github.com/honue/rules
+icon: https://raw.githubusercontent.com/honue/rules/refs/heads/master/img/fqnovel.png
+rules:
+- domain:
+    match: i-lq.snssdk.com
+    policy: REJECT
+- domain:
+    match: dig.bdurl.net
+    policy: REJECT
+- domain:
+    match: activity-ag.awemeughun.com
+    policy: REJECT
+- domain:
+    match: mcs.snssdk.com
+    policy: REJECT
+- domain:
+    match: tnc3-alisc1.snssdk.com
+    policy: REJECT
+- domain:
+    match: security-lq.snssdk.com
+    policy: REJECT
+- domain:
+    match: tnc3-aliec2.snssdk.com
+    policy: REJECT
+- domain:
+    match: v6-novelapp.ixigua.com
+    policy: REJECT
+- domain_wildcard:
+    match: '*novelapp.ixigua.com'
+    policy: REJECT
+- domain_wildcard:
+    match: '*default.ixigua.com'
+    policy: REJECT
+- domain:
+    match: msync-im1-vip6-std.easemob.com
+    policy: REJECT
+- domain:
+    match: apd-pcdnwxlogin.teg.tencent-cloud.net
+    policy: REJECT
+- domain:
+    match: api.iegadp.qq.com
+    policy: REJECT
+- domain:
+    match: sf3-ttcdn-tos.pstatp.com
+    policy: REJECT
+- domain_suffix:
+    match: pglstatp-toutiao.com
+    policy: REJECT
+- domain_suffix:
+    match: byteorge.com
+    policy: REJECT
+- ip_cidr:
+    match: 49.71.37.101/32
+    policy: REJECT
+    no_resolve: true
+- ip_cidr:
+    match: 117.71.105.23/32
+    policy: REJECT
+    no_resolve: true
+- ip_cidr:
+    match: 218.94.207.205/32
+    policy: REJECT
+    no_resolve: true
+- ip_cidr:
+    match: 117.92.229.188/32
+    policy: REJECT
+    no_resolve: true
+- ip_cidr:
+    match: 101.36.166.16/32
+    policy: REJECT
+    no_resolve: true
+- ip_cidr:
+    match: 180.96.2.114/32
+    policy: REJECT
+    no_resolve: true
+- url_regex:
+    match: ^https?:\/\/.*(ad-sign)+.*\.byteimg\.com(\/.+)?
+    policy: REJECT
+- url_regex:
+    match: ^https?:\/\/.*(aio)+.*\.ecombdimg\.com(\/.+)?
+    policy: REJECT
+- domain_suffix:
+    match: ecombdapi.com
+    policy: REJECT
+- domain_suffix:
+    match: ecombdimg.com
+    policy: REJECT
+- domain:
+    match: vas-lf-x.snssdk.com
+    policy: REJECT
+- domain:
+    match: is-lq.snssdk.com
+    policy: REJECT
+- domain:
+    match: ug-sinfonlinea.bytedance.com
+    policy: REJECT
+- domain:
+    match: mon.zijieapi.com
+    policy: REJECT
+- domain:
+    match: ad.zijieapi.com
+    policy: REJECT
+- domain_regex:
+    match: ^ads[^.]*normal[^.]*\.zijieapi\.com$
+    policy: REJECT
+- domain_regex:
+    match: ^api[^.]*-(access|log|dual-event)-[^.]*\.pangle\.io$
+    policy: REJECT
+- domain_regex:
+    match: ^api[^.]*pangolin[^.]*\.sgsnssdk\.com$
+    policy: REJECT
+- domain:
+    match: lf-ad-ies.bytecdn.cn
+    policy: REJECT
+- url_regex:
+    match: ^http:\/\/p\d+-be-pack-sign\.pglstatp-toutiao\.com\/(ad-app-package|web\.business\.image)\/
+    policy: REJECT
+url_rewrites:
+- match: ^https?:\/\/.+\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk\/(get_ads|stats|settings)\/
+  location: http://reject-dict/
+- match: ^https?:\/\/.+\.pglstatp-toutiao\.com\/.+\/toutiao\.mp4
+  location: http://reject-video/
+- match: ^https?:\/\/.+\.(pglstatp-toutiao|pstatp)\.com\/(obj|img)\/(ad-app-package|ad)\/.+
+  location: http://reject/
+- match: ^https?:\/\/.+\.(pglstatp-toutiao|pstatp)\.com\/(obj|img)\/web\.business\.image\/.+
+  location: http://reject-img/
+- match: ^https?:\/\/.+\.(pglstatp-toutiao|pstatp)\.com\/obj\/ad-pattern\/renderer
+  location: http://reject-img/
+- match: ^https?:\/\/gurd\.snssdk\.com\/src\/server\/v3\/package
+  location: http://reject/
+- match: ^https?:\/\/.+\.byteimg.com/tos-cn-i-1yzifmftcy\/(.+)-jpeg\.jpeg
+  location: http://reject-img/
+- match: ^https?:\/\/.+\.pstatp\.com\/obj\/mosaic-legacy\/.+\?from\=ad
+  location: http://reject-img/
+- match: ^https?:\/\/.+\.pstatp\.com\/bytecom\/resource\/track_log\/src\/.+
+  location: http://reject/
+- match: ^https?:\/\/.+\.snssdk\.com\/video\/play\/1\/toutiao\/.+\/mp4
+  location: http://reject-video/
+- match: ^https?:\/\/.+\.snssdk.com\/api\/ad\/.+
+  location: http://reject-dict/
+- match: ^http:\/\/.+\.byteimg\.com\/ad-app-package
+  location: http://reject/
+- match: ^http:\/\/.+\.byteimg\.com\/web\.business\.image
+  location: http://reject-img/
+- match: ^https?:\/\/.+?\.snssdk\.com\/motor\/operation\/activity\/display\/config\/V2\/
+  location: http://reject-dict/
+- match: ^https?:\/\/.+\.(pglstatp-toutiao|pstatp)\.com\/(ad-app-package|ad)\/.+
+  location: http://reject/
+- match: ^https?:\/\/adim\.pinduoduo\.com\/.+\/toutiao\?.+
+  location: http://reject/
+- match: ^https?:\/\/v(\d)+-novelapp\.fqnovelvod\.com\/.+\/video\/.+
+  location: http://reject-video/
+- match: ^https?:\/\/.+\.(pglstatp-toutiao|pstatp)\.com\/obj\/ad-site-adstyle-public\/.+
+  location: http://reject-img/
+mitm:
+  hostnames:
+    includes:
+    - '*.pangolin-sdk-toutiao.com'
+    - '*.pangolin-sdk-toutiao.*'
+    - '*.pstatp.com'
+    - '*.pstatp.com.*'
+    - '*.pglstatp-toutiao.com.*'
+    - '*.pglstatp-toutiao.com'
+    - gurd.snssdk.com
+    - gurd.snssdk.com.*
+    - '*default.ixigua.com'
+    - adim.pinduoduo.com
+    - '*novelapp.fqnovelvod.com'
